@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinyarwanda Translator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .header h1 { font-size: 2em; margin-bottom: 10px; }
+        
+        .setup {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 20px;
+            margin: 20px;
+            border-radius: 10px;
+        }
+        
+        .setup h3 { color: #856404; margin-bottom: 15px; }
+        .setup input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: monospace;
+        }
+        
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 20px;
+        }
+        
+        .test-btn {
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+        }
+        
+        .test-btn:hover { background: #5568d3; }
+        .test-btn small { display: block; opacity: 0.9; margin-top: 4px; font-size: 0.85em; }
+        
+        .main {
+            padding: 30px;
+        }
+        
+        .lang-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .lang-btn {
+            padding: 12px 30px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .lang-btn.active { background: #667eea; color: white; }
+        
+        .swap-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 250px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 1.05em;
+            resize: vertical;
+        }
+        
+        .output {
+            background: white;
+            min-height: 250px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 1.05em;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover:not(:disabled) { background: #5568d3; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s infinite;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .status {
+            padding: 10px;
+            margin: 20px;
+            border-radius: 8px;
+        }
+        
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🇷🇼 Kinyarwanda Translator</h1>
+            <p>Real TTS • Works on Any Device</p>
+        </div>
+
+        <div class="setup">
+            <h3>🔑 API Keys (Saved in Browser)</h3>
+            <input type="password" id="hfToken" placeholder="Hugging Face token (get at huggingface.co/settings/tokens)">
+            <input type="password" id="claudeKey" placeholder="Claude API key (optional - for translation)">
+        </div>
+
+        <div id="status"></div>
+
+        <div class="test-grid">
+            <button class="test-btn" onclick="load(0)">Test 1<small>Umugabo arimo gusoma igitabo</small></button>
+            <button class="test-btn" onclick="load(1)">Test 2<small>Inkoko zirimo kurya ibigori</small></button>
+            <button class="test-btn" onclick="load(2)">Test 3<small>Amazi meza arimo kunywa</small></button>
+            <button class="test-btn" onclick="load(3)">Test 4<small>Twabonye abantu benshi i Kigali</small></button>
+        </div>
+
+        <div class="main">
+            <div class="lang-toggle">
+                <button class="lang-btn active" id="kinBtn">Kinyarwanda</button>
+                <button class="swap-btn" id="swapBtn">⇄</button>
+                <button class="lang-btn" id="engBtn">English</button>
+            </div>
+
+            <div class="grid">
+                <div class="panel">
+                    <h3 id="inputLabel">Kinyarwanda:</h3>
+                    <textarea id="inputText" placeholder="Type here..."></textarea>
+                    <div class="controls">
+                        <button class="btn btn-primary" id="translateBtn">🔄 Translate</button>
+                        <button class="btn btn-secondary" id="clearBtn">Clear</button>
+                        <button class="btn btn-secondary" id="speakInputBtn">🔊 Listen</button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 id="outputLabel">English:</h3>
+                    <div class="output" id="outputText">Translation appears here...</div>
+                    <div class="controls">
+                        <button class="btn btn-secondary" id="copyBtn" disabled>Copy</button>
+                        <button class="btn btn-secondary" id="speakOutputBtn" disabled>🔊 Listen</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+        const tests = [
+            "Umugabo arimo gusoma igitabo",
+            "Inkoko zirimo kurya ibigori",
+            "Amazi meza arimo kunywa",
+            "Twabonye abantu benshi i Kigali"
+        ];
+        
+        let state = { direction: 'kin-to-eng', translation: '', audio: null };
+        
+        const $ = id => document.getElementById(id);
+        
+        // Load saved tokens
+        $('hfToken').value = localStorage.getItem('hf_token') || '';
+        $('claudeKey').value = localStorage.getItem('claude_key') || '';
+        
+        $('hfToken').onchange = () => localStorage.setItem('hf_token', $('hfToken').value.trim());
+        $('claudeKey').onchange = () => localStorage.setItem('claude_key', $('claudeKey').value.trim());
+        
+        function load(i) {
+            $('inputText').value = tests[i];
+        }
+        
+        function showStatus(msg, type) {
+            $('status').innerHTML = `<div class="status ${type}">${msg}</div>`;
+            setTimeout(() => $('status').innerHTML = '', 3000);
+        }
+        
+        function updateUI() {
+            const isKin = state.direction === 'kin-to-eng';
+            $('kinBtn').classList.toggle('active', isKin);
+            $('engBtn').classList.toggle('active', !isKin);
+            $('inputLabel').textContent = isKin ? 'Kinyarwanda:' : 'English:';
+            $('outputLabel').textContent = isKin ? 'English:' : 'Kinyarwanda:';
+        }
+        
+        $('swapBtn').onclick = () => {
+            state.direction = state.direction === 'kin-to-eng' ? 'eng-to-kin' : 'kin-to-eng';
+            updateUI();
+            const temp = $('inputText').value;
+            $('inputText').value = state.translation;
+            state.translation = temp;
+            $('outputText').textContent = state.translation || 'Translation appears here...';
+            $('copyBtn').disabled = $('speakOutputBtn').disabled = !state.translation;
+        };
+        
+        $('kinBtn').onclick = () => state.direction !== 'kin-to-eng' && $('swapBtn').click();
+        $('engBtn').onclick = () => state.direction !== 'eng-to-kin' && $('swapBtn').click();
+        
+        // Translation
+        $('translateBtn').onclick = async () => {
+            const text = $('inputText').value.trim();
+            if (!text) return alert('Enter text');
+            
+            const claudeKey = $('claudeKey').value.trim();
+            if (!claudeKey) return alert('Enter Claude API key');
+            
+            $('translateBtn').disabled = true;
+            $('translateBtn').innerHTML = '<span class="spinner"></span> Translating...';
+            $('outputText').textContent = 'Translating...';
+            
+            try {
+                const res = await fetch(`${API_URL}/api/translate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, direction: state.direction, claudeKey })
+                });
+                
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                
+                state.translation = data.translation;
+                $('outputText').textContent = state.translation;
+                $('copyBtn').disabled = $('speakOutputBtn').disabled = false;
+            } catch (e) {
+                $('outputText').textContent = `Error: ${e.message}`;
+            } finally {
+                $('translateBtn').disabled = false;
+                $('translateBtn').innerHTML = '🔄 Translate';
+            }
+        };
+        
+        $('clearBtn').onclick = () => {
+            $('inputText').value = '';
+            $('outputText').textContent = 'Translation appears here...';
+            state.translation = '';
+            $('copyBtn').disabled = $('speakOutputBtn').disabled = true;
+        };
+        
+        $('copyBtn').onclick = () => {
+            navigator.clipboard.writeText(state.translation);
+            showStatus('Copied!', 'success');
+        };
+        
+        // TTS
+        async function speakKin(text) {
+            const token = $('hfToken').value.trim();
+            if (!token) return alert('Enter HF token');
+            
+            try {
+                if (state.audio) state.audio.pause();
+                showStatus('Generating speech...', 'success');
+                
+                const res = await fetch(`${API_URL}/api/tts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, token })
+                });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    if (err.retry) return showStatus(err.message, 'error');
+                    throw new Error(err.error);
+                }
+                
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                state.audio = new Audio(url);
+                state.audio.onended = () => URL.revokeObjectURL(url);
+                state.audio.play();
+                showStatus('Playing Kinyarwanda TTS', 'success');
+            } catch (e) {
+                showStatus(`TTS Error: ${e.message}`, 'error');
+            }
+        }
+        
+        function speakEng(text) {
+            if (state.audio) state.audio.pause();
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            speechSynthesis.speak(u);
+        }
+        
+        $('speakInputBtn').onclick = () => {
+            const text = $('inputText').value.trim();
+            if (!text) return alert('No text');
+            state.direction === 'kin-to-eng' ? speakKin(text) : speakEng(text);
+        };
+        
+        $('speakOutputBtn').onclick = () => {
+            if (!state.translation) return alert('No translation');
+            state.direction === 'kin-to-eng' ? speakEng(state.translation) : speakKin(state.translation);
+        };
+        
+        updateUI();
+    </script>
+</body>
+</html>
